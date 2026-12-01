@@ -10,6 +10,7 @@ export interface EstoqueItem {
   marca: string
   atual: number
   estTristar: number
+  estPanama: number          // já incluído no estoqueLogico (não somar de novo)
   reservado: number
   disponivel: number
   minimo: number
@@ -21,7 +22,7 @@ export interface EstoqueItem {
   compras: number
   inicial: number
   estoqueLogico: number
-  status: 'OK' | 'NOK'
+  status: string             // vem pronto do banco: OK ou NEG (estoque lógico negativo)
 }
 const API_URL = process.env.ESTOQUE_API_URL || 'https://173.254.245.217:8443/estoque'
 const API_KEY = process.env.ESTOQUE_API_KEY || ''
@@ -58,6 +59,7 @@ export async function GET() {
       marca: (r.marca as string) ?? '',
       atual: n(r.est_mile),
       estTristar: n(r.est_tristar),
+      estPanama: n(r.est_panama),   // ausente ou nulo = 0
       reservado: 0,
       disponivel: 0,
       minimo: 0,
@@ -69,7 +71,7 @@ export async function GET() {
       compras: n(r.compras),
       inicial: n(r.inicial),
       estoqueLogico: n(r.estoque_logico),
-      status: r.status === 'OK' ? 'OK' : 'NOK',
+      status: String(r.status ?? ''),
     }))
     return NextResponse.json({ itens }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) {

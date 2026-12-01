@@ -32,8 +32,8 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Baixa a tabela (respeitando os filtros aplicados) como CSV — abre direto no Excel.
 function baixarEstoque(linhas: EstoqueItem[]) {
-  const headers = ['Código', 'Produto', 'SKU', 'Est. Inicial', 'Est. Mile', 'Est. TriStar', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
-  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.inicial, i.atual, i.estTristar, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
+  const headers = ['Código', 'Produto', 'SKU', 'Est. Inicial', 'Est. Mile', 'Est. TriStar', 'Panamá', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
+  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.inicial, i.atual, i.estTristar, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
   baixarCsv(`estoque-${hoje()}.csv`, headers, rows)
 }
 
@@ -198,7 +198,7 @@ const CSS = `
 
 .kest-prev { align-self: center; font-size: 11.5px; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 12px; }
 
-.kest-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.kest-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
 .kest-kpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 22px rgba(15,23,42,.05); }
 .kest-kpi-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
 .kest-kpi-val { font-size: 27px; font-weight: 800; margin-top: 4px; letter-spacing: -.02em; }
@@ -327,9 +327,10 @@ export default function EstoquePage() {
     (!!pendErro && i.vendasSemInt + i.mileSemInt + i.tristarSemInt > 0)
 
   // Estoque lógico vem pronto do banco:
-  // Est. Mile + Est. TriStar − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
+  // Panamá + Est. Mile + Est. TriStar − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
   const estoqueLogico = (i: EstoqueItem) => i.estoqueLogico
-  const status = (i: EstoqueItem) => i.status
+  // Produto em falta: quem decide é o banco (status NEG), a tela não recalcula
+  const emFalta = (i: EstoqueItem) => i.status === 'NEG'
 
   const marcas = useMemo(() => {
     const s = new Set((itens ?? []).map(i => i.marca).filter(Boolean))
@@ -342,7 +343,7 @@ export default function EstoquePage() {
       .filter(i => {
         if (marca && i.marca !== marca) return false
         if (busca && !(`${i.productId} ${i.produto} ${i.sku}`.toLowerCase().includes(busca.toLowerCase()))) return false
-        if (soBaixo && estoqueLogico(i) >= 0) return false
+        if (soBaixo && !emFalta(i)) return false
         return true
       })
       .sort((a, b) => (Number(a.productId) || 0) - (Number(b.productId) || 0))
@@ -350,7 +351,8 @@ export default function EstoquePage() {
 
   const totalSkus = itens?.length ?? 0
   const totalUn = (itens ?? []).reduce((s, i) => s + Math.max(estoqueLogico(i), 0), 0)
-  const negativos = (itens ?? []).filter(i => estoqueLogico(i) < 0).length
+  const negativos = (itens ?? []).filter(emFalta).length
+  const panamaTotal = (itens ?? []).reduce((s, i) => s + i.estPanama, 0)
   const vendasTotal = (itens ?? []).reduce((s, i) => s + i.vendasSemInt, 0)
 
   return (
@@ -382,6 +384,7 @@ export default function EstoquePage() {
         <div className="kest-kpis">
           <div className="kest-kpi"><div className="kest-kpi-lbl">Produtos (master)</div><div className="kest-kpi-val">{fmtNum(totalSkus)}</div></div>
           <div className="kest-kpi"><div className="kest-kpi-lbl">Estoque lógico (un.)</div><div className="kest-kpi-val">{fmtNum(totalUn)}</div></div>
+          <div className="kest-kpi"><div className="kest-kpi-lbl">Panamá (un.)</div><div className="kest-kpi-val">{fmtNum(panamaTotal)}</div></div>
           <div className="kest-kpi warn"><div className="kest-kpi-lbl">Estoque negativo</div><div className="kest-kpi-val">{negativos} <span style={{ fontSize: 12, fontWeight: 600 }}>SKUs</span></div></div>
           <div className="kest-kpi"><div className="kest-kpi-lbl">Vendas s/ integr. (un.)</div><div className="kest-kpi-val">{fmtNum(vendasTotal)}</div></div>
         </div>
@@ -425,6 +428,7 @@ export default function EstoquePage() {
                   <th>Est. inicial</th>
                   <th>Est. Mile</th>
                   <th>Est. TriStar</th>
+                  <th>Panamá</th>
                   <th>Vendas s/ integr.</th>
                   <th>Mile s/ integr.</th>
                   <th>TriStar rascunho</th>
@@ -449,23 +453,24 @@ export default function EstoquePage() {
                       <td>{i.inicial || '—'}</td>
                       <td className="atual">{fmtNum(i.atual)}</td>
                       <td className="atual">{i.estTristar ? fmtNum(i.estTristar) : '—'}</td>
+                      <td className="atual">{i.estPanama ? fmtNum(i.estPanama) : '—'}</td>
                       <td style={{ color: i.vendasSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.vendasSemInt > 0 ? 700 : 400 }}>{i.vendasSemInt ? fmtNum(i.vendasSemInt) : '—'}</td>
                       <td style={{ color: i.mileSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.mileSemInt > 0 ? 700 : 400 }}>{i.mileSemInt ? fmtNum(i.mileSemInt) : '—'}</td>
                       <td style={{ color: i.tristarSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.tristarSemInt > 0 ? 700 : 400 }}>{i.tristarSemInt ? fmtNum(i.tristarSemInt) : '—'}</td>
                       <td style={{ color: i.compras > 0 ? '#16a34a' : '#94a3b8', fontWeight: i.compras > 0 ? 700 : 400 }}>{i.compras ? fmtNum(i.compras) : '—'}</td>
                       <td style={{ color: i.remessasNaoInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.remessasNaoInt > 0 ? 700 : 400 }}>{i.remessasNaoInt ? fmtNum(i.remessasNaoInt) : '—'}</td>
-                      <td className={`atual ${est < 0 ? 'neg' : ''}`}>{fmtNum(est)}</td>
-                      <td style={{ textAlign: 'center' }}><span className={`kest-st ${status(i) === 'OK' ? 'ok' : 'nok'}`}>{status(i)}</span></td>
+                      <td className={`atual ${emFalta(i) ? 'neg' : ''}`}>{fmtNum(est)}</td>
+                      <td style={{ textAlign: 'center' }}><span className={`kest-st ${emFalta(i) ? 'nok' : 'ok'}`}>{i.status || '—'}</span></td>
                     </tr>
                   )
                 })}
-                {linhas.length === 0 && <tr><td colSpan={13}><div className="kest-empty">Nenhum item com esses filtros.</div></td></tr>}
+                {linhas.length === 0 && <tr><td colSpan={14}><div className="kest-empty">Nenhum item com esses filtros.</div></td></tr>}
               </tbody>
             </table>
           </div>
         )}
 
-        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Est. Mile + Est. TriStar − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NOK</b> = conciliação (inicial + movimentos = Mile). Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, compras, acertos, remessas).</div>
+        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Panamá + Est. Mile + Est. TriStar − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NEG</b> = estoque negativo, vem do banco. Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, compras, acertos, remessas).</div>
       </main>
 
       {aberto && (
