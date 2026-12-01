@@ -40,6 +40,12 @@ export function middleware(req: NextRequest) {
     }
   }
 
+  // A Consulta (/dashboard) é só do admin, mas é para onde o login manda todo mundo:
+  // os demais cargos seguem para a Comercial. As rotas /api/db/* validam o cargo de verdade.
+  if (pathname.startsWith('/dashboard') && rolePayload(token) !== 'admin') {
+    return NextResponse.redirect(new URL('/comercial', req.url))
+  }
+
   return NextResponse.next()
 }
 

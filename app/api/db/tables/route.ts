@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { NextRequest, NextResponse } from 'next/server'
+import { requireAuth } from '@/lib/api-auth'
 import { listSchemaTables } from '@/lib/agent'
 
-export async function GET() {
-  const session = getSession()
-  if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+export async function GET(req: NextRequest) {
+  const auth = requireAuth(req, ['admin'])
+  if (auth instanceof NextResponse) return auth
 
   try {
     const tables = await listSchemaTables()

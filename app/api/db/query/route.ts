@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { requireAuth } from '@/lib/api-auth'
 import { agentQuery } from '@/lib/agent'
 
 export async function POST(req: NextRequest) {
-  const session = getSession()
-  if (!session) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+  const auth = requireAuth(req, ['admin'])
+  if (auth instanceof NextResponse) return auth
 
   try {
     const { sql, limit } = await req.json()
