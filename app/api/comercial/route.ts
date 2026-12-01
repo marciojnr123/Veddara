@@ -28,9 +28,10 @@ export interface DadosComercial {
   // comparação do mês selecionado vs o mesmo mês no ano anterior (só quando 1 mês)
   compAnoAnterior: { labelAtual: string; labelAnterior: string; fatAtual: number; fatAnterior: number } | null
   // pedidos com plano de pagamento AMOSTRAS E REPOSIÇÕES (paciente, produto, qtd)
-  amostrasReposicoes: Array<{ paciente: string; produto: string; quantidade: number }>
-  // judicialização por mês (todo o histórico)
-  judicializacaoMensal: Array<{ anomes: string; pedidos: number; quantidade: number }>
+  // null = a consulta falhou (diferente de lista vazia)
+  amostrasReposicoes: Array<{ paciente: string; produto: string; quantidade: number }> | null
+  // judicialização por mês (todo o histórico); null = a consulta falhou
+  judicializacaoMensal: Array<{ anomes: string; pedidos: number; quantidade: number }> | null
 }
 
 // PaymentTermId (UUID) das condições de pagamento — normalizado (só hex maiúsculo).
@@ -227,9 +228,13 @@ export async function GET(req: NextRequest) {
         WHERE io.${ST} ${fEmp} ${ITEMF} AND io.DateInvoiceOrder >= '${prevIni}' AND io.DateInvoiceOrder < '${prevFimM1}'`, 10))
     }
 
+    // Amostras e Judicialização ficam fora do Promise.all principal: se uma falhar,
+    // só o quadro dela avisa, e o resto da aba carrega normal.
+    const opcional = (nome: string, q: ReturnType<typeof agentQuery>) =>
+      q.catch(e => { console.error(`[comercial] ${nome} falhou:`, e); return null })
+
     // Pedidos com plano AMOSTRAS E REPOSIÇÕES (respeita o filtro de período)
-    const idxAmostras = queries.length
-    queries.push(agentQuery(`
+    const pAmostras = opcional('amostras', agentQuery(`
       SELECT c.Name AS paciente, ii.Description AS produto, SUM(ii.Quantity) AS qtd
       FROM veddara.EZ_VEDDARA_INVOICE_ORDER io
       JOIN veddara.EZ_VEDDARA_INVOICE_ITEM ii ON io.Id = ii.OrderId
@@ -240,8 +245,7 @@ export async function GET(req: NextRequest) {
       ORDER BY qtd DESC`, 3000))
 
     // Judicialização por mês — todo o histórico (tendência ao longo dos meses)
-    const idxJudi = queries.length
-    queries.push(agentQuery(`
+    const pJudi = opcional('judicialização', agentQuery(`
       SELECT YEAR(io.DateInvoiceOrder)*100 + MONTH(io.DateInvoiceOrder) AS anomes,
              COUNT(DISTINCT io.Id) AS pedidos, SUM(ii.Quantity) AS qtd
       FROM veddara.EZ_VEDDARA_INVOICE_ORDER io
@@ -255,8 +259,7 @@ export async function GET(req: NextRequest) {
     const [qPeriodo, qAnual, qMensal, qClientes, qVendedores, qProdutos, qFunil, qAtivos, qNovos, qPrev] = res
     const qDiario = idxDiario >= 0 ? res[idxDiario] : null
     const qComp = idxComp >= 0 ? res[idxComp] : null
-    const qAmostras = res[idxAmostras]
-    const qJudi = res[idxJudi]
+    const [qAmostras, qJudi] = await Promise.all([pAmostras, pJudi])
 
     const faturamentoPeriodo = num(qPeriodo.rows[0]?.[0])
     const notasPeriodo = num(qPeriodo.rows[0]?.[1])
@@ -329,10 +332,10 @@ export async function GET(req: NextRequest) {
       funil: { convertidos, perdidos, abertos, valorPipeline },
       novosClientes: qNovos.rows.map(r => ({ ano: str(r[0]), qtd: num(r[1]) })),
       compAnoAnterior,
-      amostrasReposicoes: qAmostras.rows
+      amostrasReposicoes: !qAmostras ? null : qAmostras.rows
         .map(r => ({ paciente: str(r[0]) || '(sem nome)', produto: str(r[1]) || '—', quantidade: num(r[2]) }))
         .filter(x => x.quantidade > 0),
-      judicializacaoMensal: qJudi.rows
+      judicializacaoMensal: !qJudi ? null : qJudi.rows
         .map(r => ({ anomes: str(r[0]), pedidos: num(r[1]), quantidade: num(r[2]) }))
         .filter(x => x.anomes),
     }

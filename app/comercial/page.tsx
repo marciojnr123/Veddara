@@ -704,6 +704,7 @@ export default function ComercialPage() {
             <span className="kcom-card-note">Pedidos com plano de pagamento JUDICIALIZAÇÃO · histórico completo</span>
           </div>
           {!dados ? <div className="kcom-sk" style={{ height: 260 }} />
+            : dados.judicializacaoMensal === null ? <div className="kcom-empty" style={{ height: 260, display: 'grid', placeItems: 'center' }}>Não foi possível carregar a judicialização</div>
             : judiData.length === 0 ? <div className="kcom-empty" style={{ height: 260, display: 'grid', placeItems: 'center' }}>Nenhum pedido judicializado</div>
             : (
             <ResponsiveContainer width="100%" height={260}>
@@ -732,9 +733,10 @@ export default function ComercialPage() {
         <div className="kcom-card">
           <div className="kcom-card-hdr">
             <h3 className="kcom-card-title">Amostras & reposições</h3>
-            <span className="kcom-card-note">Pedidos com plano AMOSTRAS E REPOSIÇÕES{temFiltro ? ' · no período' : ''} · {fmtNum(totalAmostras)} un.</span>
+            <span className="kcom-card-note">Pedidos com plano AMOSTRAS E REPOSIÇÕES{temFiltro ? ' · no período' : ''}{dados?.amostrasReposicoes === null ? '' : ` · ${fmtNum(totalAmostras)} un.`}</span>
           </div>
           {!dados ? <div className="kcom-sk" style={{ height: 320 }} />
+            : dados.amostrasReposicoes === null ? <div className="kcom-empty">Não foi possível carregar as amostras</div>
             : amostras.length === 0 ? <div className="kcom-empty">Nenhum pedido de amostra/reposição{temFiltro ? ' no período' : ''}</div>
             : (
             <div style={{ maxHeight: 460, overflowY: 'auto' }}>
