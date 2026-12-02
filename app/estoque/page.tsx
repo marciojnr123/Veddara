@@ -294,6 +294,8 @@ export default function EstoquePage() {
   const [busca, setBusca] = useState('')
   const [soBaixo, setSoBaixo] = useState(false)
   const [marca, setMarca] = useState('')
+  const [local, setLocal] = useState<'' | 'mile' | 'tristar' | 'panama'>('')
+  const [situacao, setSituacao] = useState<'' | 'com' | 'sem'>('')
   // Pedidos parados por produto (pop-up ao clicar no código)
   const [pendencias, setPendencias] = useState<Record<string, PendenciaItem[]>>({})
   const [pendErro, setPendErro] = useState<string | null>(null)
@@ -332,6 +334,10 @@ export default function EstoquePage() {
   // Produto em falta: quem decide é o banco (status NEG), a tela não recalcula
   const emFalta = (i: EstoqueItem) => i.status === 'NEG'
 
+  // Quantidade usada pelos filtros: o físico do local escolhido ou, sem local, o estoque lógico
+  const qtdNoLocal = (i: EstoqueItem) =>
+    local === 'mile' ? i.atual : local === 'tristar' ? i.estTristar : local === 'panama' ? i.estPanama : estoqueLogico(i)
+
   const marcas = useMemo(() => {
     const s = new Set((itens ?? []).map(i => i.marca).filter(Boolean))
     return Array.from(s).sort((a, b) => a.localeCompare(b))
@@ -342,12 +348,16 @@ export default function EstoquePage() {
     return itens
       .filter(i => {
         if (marca && i.marca !== marca) return false
+        // Local sozinho = produtos que têm estoque físico lá; com "Esgotado" = os que estão zerados lá
+        if (local && situacao !== 'sem' && qtdNoLocal(i) <= 0) return false
+        if (situacao === 'com' && qtdNoLocal(i) <= 0) return false
+        if (situacao === 'sem' && qtdNoLocal(i) > 0) return false
         if (busca && !(`${i.productId} ${i.produto} ${i.sku}`.toLowerCase().includes(busca.toLowerCase()))) return false
         if (soBaixo && !emFalta(i)) return false
         return true
       })
       .sort((a, b) => (Number(a.productId) || 0) - (Number(b.productId) || 0))
-  }, [itens, busca, soBaixo, marca])
+  }, [itens, busca, soBaixo, marca, local, situacao])
 
   const totalSkus = itens?.length ?? 0
   const totalUn = (itens ?? []).reduce((s, i) => s + Math.max(estoqueLogico(i), 0), 0)
@@ -394,6 +404,17 @@ export default function EstoquePage() {
           <select className="kest-select" value={marca} onChange={e => setMarca(e.target.value)}>
             <option value="">Todas as marcas</option>
             {marcas.map(m => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <select className="kest-select" value={local} onChange={e => setLocal(e.target.value as typeof local)} title="Mostra os produtos com estoque físico nesse local">
+            <option value="">Todos os estoques</option>
+            <option value="mile">Mile</option>
+            <option value="tristar">TriStar</option>
+            <option value="panama">Panamá</option>
+          </select>
+          <select className="kest-select" value={situacao} onChange={e => setSituacao(e.target.value as typeof situacao)} title={local ? 'Pelo físico do local escolhido' : 'Pelo estoque lógico'}>
+            <option value="">Em estoque e esgotados</option>
+            <option value="com">Em estoque (maior que zero)</option>
+            <option value="sem">Esgotado (zero ou menos)</option>
           </select>
           <input className="kest-search" placeholder="🔍 Buscar produto, SKU ou código…" value={busca} onChange={e => setBusca(e.target.value)} />
           <label className="kest-toggle">

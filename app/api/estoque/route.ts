@@ -46,6 +46,20 @@ function fetchEstoque(): Promise<Record<string, unknown>[]> {
     req.end()
   })
 }
+// O cadastro do banco ainda não tem a coluna marca: ela sai da sigla no começo do nome
+// (ex.: "NRG OLEO FULL..." = Neurogan). Se o banco passar a mandar marca, ela vale no lugar.
+const SIGLAS_MARCA: Record<string, string> = {
+  NRG: 'Neurogan', NEUROGAN: 'Neurogan',
+  BIOHEALTH: 'Biohealth',
+  NANO: 'NanoLab', NANOLAB: 'NanoLab',
+  CW: "Charlotte's Web",
+  ELX: 'Elixinol',
+  VDR: 'Veddara',
+}
+function marcaDoNome(nome: string): string {
+  const sigla = nome.trim().toUpperCase().split(/[\s:]+/)[0] ?? ''
+  return SIGLAS_MARCA[sigla] ?? 'Outras'
+}
 const n = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0 }
 export async function GET() {
   const session = getSession()
@@ -56,7 +70,7 @@ export async function GET() {
       productId: String(r.product_id),
       sku: (r.sku_mile as string) ?? '',
       produto: (r.nome as string) ?? '',
-      marca: (r.marca as string) ?? '',
+      marca: String(r.marca ?? '').trim() || marcaDoNome(String(r.nome ?? '')),
       atual: n(r.est_mile),
       estTristar: n(r.est_tristar),
       estPanama: n(r.est_panama),   // ausente ou nulo = 0
