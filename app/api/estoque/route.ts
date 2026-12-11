@@ -11,6 +11,7 @@ export interface EstoqueItem {
   atual: number
   estTristar: number
   estPanama: number          // já incluído no estoqueLogico (não somar de novo)
+  estMemphis: number         // estoque em Memphis Colombia (saldo do controle manual; hoje só o produto 162)
   reservado: number
   disponivel: number
   minimo: number
@@ -78,6 +79,7 @@ export async function GET() {
       atual: n(r.est_mile),
       estTristar: n(r.est_tristar),
       estPanama: n(r.est_panama),   // ausente ou nulo = 0
+      estMemphis: n(r.est_memphis), // ausente ou nulo = 0
       reservado: 0,
       disponivel: 0,
       minimo: 0,

@@ -32,8 +32,8 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Baixa a tabela (respeitando os filtros aplicados) como CSV — abre direto no Excel.
 function baixarEstoque(linhas: EstoqueItem[]) {
-  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile USA', 'Est. TriStar Panamá', 'Pendente de Registro', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
-  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.eua ? 'SIM' : 'NÃO', i.atual, i.estTristar, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
+  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile USA', 'Est. TriStar Panamá', 'Est. Memphis Colombia', 'Pendente de Registro', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
+  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.eua ? 'SIM' : 'NÃO', i.atual, i.estTristar, i.estMemphis, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.remessasNaoInt, i.estoqueLogico, i.status])
   baixarCsv(`estoque-${hoje()}.csv`, headers, rows)
 }
 
@@ -290,14 +290,13 @@ export default function EstoquePage() {
   const [itens, setItens] = useState<EstoqueItem[] | null>(null)
   const [erro, setErro] = useState('')
   const [vendasErro, setVendasErro] = useState<string | null>(null)
-  const [comprasErro, setComprasErro] = useState<string | null>(null)
   const [mileErro, setMileErro] = useState<string | null>(null)
   const [mileSemIntErro, setMileSemIntErro] = useState<string | null>(null)
   const [remessasErro, setRemessasErro] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [soBaixo, setSoBaixo] = useState(false)
   const [marca, setMarca] = useState('')
-  const [local, setLocal] = useState<'' | 'mile' | 'tristar' | 'panama'>('')
+  const [local, setLocal] = useState<'' | 'mile' | 'tristar' | 'memphis' | 'panama'>('')
   const [situacao, setSituacao] = useState<'' | 'com' | 'sem'>('')
   const [eua, setEua] = useState<'' | 'sim' | 'nao'>('')
   // Pedidos parados por produto (pop-up ao clicar no código)
@@ -310,7 +309,7 @@ export default function EstoquePage() {
     setErro('')
     fetch('/api/estoque')
       .then(res => { if (res.status === 401) { router.push('/login'); return null } return res.json() })
-      .then(d => { if (!d) return; if (d.error) { setErro(String(d.error)); setItens([]); return } setItens(d.itens as EstoqueItem[]); setVendasErro(d.vendasErro ?? null); setComprasErro(d.comprasErro ?? null); setMileErro(d.mileErro ?? null); setMileSemIntErro(d.mileSemIntErro ?? null); setRemessasErro(d.remessasErro ?? null) })
+      .then(d => { if (!d) return; if (d.error) { setErro(String(d.error)); setItens([]); return } setItens(d.itens as EstoqueItem[]); setVendasErro(d.vendasErro ?? null); setMileErro(d.mileErro ?? null); setMileSemIntErro(d.mileSemIntErro ?? null); setRemessasErro(d.remessasErro ?? null) })
       .catch(e => { setErro(String(e)); setItens([]) })
     // Em paralelo: se as pendências falharem, a tabela segue normal e o pop-up mostra o erro
     fetch('/api/estoque/pendencias')
@@ -333,14 +332,14 @@ export default function EstoquePage() {
     (!!pendErro && i.vendasSemInt + i.mileSemInt + i.tristarSemInt > 0)
 
   // Estoque lógico vem pronto do banco:
-  // Pendente de Registro + Est. Mile USA + Est. TriStar Panamá − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
+  // Pendente de Registro + Est. Mile USA + Est. TriStar Panamá + Est. Memphis Colombia − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
   const estoqueLogico = (i: EstoqueItem) => i.estoqueLogico
   // Produto em falta: quem decide é o banco (status NEG), a tela não recalcula
   const emFalta = (i: EstoqueItem) => i.status === 'NEG'
 
   // Quantidade usada pelos filtros: o físico do local escolhido ou, sem local, o estoque lógico
   const qtdNoLocal = (i: EstoqueItem) =>
-    local === 'mile' ? i.atual : local === 'tristar' ? i.estTristar : local === 'panama' ? i.estPanama : estoqueLogico(i)
+    local === 'mile' ? i.atual : local === 'tristar' ? i.estTristar : local === 'memphis' ? i.estMemphis : local === 'panama' ? i.estPanama : estoqueLogico(i)
 
   const marcas = useMemo(() => {
     const s = new Set((itens ?? []).map(i => i.marca).filter(Boolean))
@@ -391,7 +390,6 @@ export default function EstoquePage() {
 
         {erro && <div className="kest-tablewrap" style={{ padding: 16, color: '#dc2626', fontSize: 13 }}>Erro ao carregar estoque: {erro}</div>}
         {vendasErro && <div className="kest-tablewrap" style={{ padding: 12, color: '#b45309', fontSize: 12.5 }}>⚠️ Vendas sem integração falhou: {vendasErro}</div>}
-        {comprasErro && <div className="kest-tablewrap" style={{ padding: 12, color: '#b45309', fontSize: 12.5 }}>⚠️ Compras (planilha) falhou: {comprasErro}</div>}
         {mileErro && <div className="kest-tablewrap" style={{ padding: 12, color: '#b45309', fontSize: 12.5 }}>⚠️ Estoque Mile falhou: {mileErro}</div>}
         {mileSemIntErro && <div className="kest-tablewrap" style={{ padding: 12, color: '#b45309', fontSize: 12.5 }}>⚠️ Mile sem integração falhou: {mileSemIntErro}</div>}
         {remessasErro && <div className="kest-tablewrap" style={{ padding: 12, color: '#b45309', fontSize: 12.5 }}>⚠️ Remessas parciais (planilha) falhou: {remessasErro}</div>}
@@ -415,6 +413,7 @@ export default function EstoquePage() {
             <option value="">Todos os estoques</option>
             <option value="mile">Mile USA</option>
             <option value="tristar">TriStar Panamá</option>
+            <option value="memphis">Memphis Colombia</option>
             <option value="panama">Pendente de Registro</option>
           </select>
           <select className="kest-select" value={situacao} onChange={e => setSituacao(e.target.value as typeof situacao)} title={local ? 'Pelo físico do local escolhido' : 'Pelo estoque lógico'}>
@@ -460,11 +459,11 @@ export default function EstoquePage() {
                   <th style={{ textAlign: 'center' }}>EUA</th>
                   <th>Est. Mile USA</th>
                   <th>Est. TriStar Panamá</th>
+                  <th>Est. Memphis Colombia</th>
                   <th>Pendente de Registro</th>
                   <th>Vendas s/ integr.</th>
                   <th>Mile s/ integr.</th>
                   <th>TriStar rascunho</th>
-                  <th>Compras</th>
                   <th>Remessa P não enviadas</th>
                   <th>Estoque</th>
                   <th style={{ textAlign: 'center' }}>Status</th>
@@ -485,11 +484,11 @@ export default function EstoquePage() {
                       <td style={{ textAlign: 'center' }}><span className={`kest-eua ${i.eua ? 'sim' : 'nao'}`}>{i.eua ? 'SIM' : 'NÃO'}</span></td>
                       <td className="atual">{fmtNum(i.atual)}</td>
                       <td className="atual">{i.estTristar ? fmtNum(i.estTristar) : '—'}</td>
+                      <td className="atual">{i.estMemphis ? fmtNum(i.estMemphis) : '—'}</td>
                       <td className="atual">{i.estPanama ? fmtNum(i.estPanama) : '—'}</td>
                       <td style={{ color: i.vendasSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.vendasSemInt > 0 ? 700 : 400 }}>{i.vendasSemInt ? fmtNum(i.vendasSemInt) : '—'}</td>
                       <td style={{ color: i.mileSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.mileSemInt > 0 ? 700 : 400 }}>{i.mileSemInt ? fmtNum(i.mileSemInt) : '—'}</td>
                       <td style={{ color: i.tristarSemInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.tristarSemInt > 0 ? 700 : 400 }}>{i.tristarSemInt ? fmtNum(i.tristarSemInt) : '—'}</td>
-                      <td style={{ color: i.compras > 0 ? '#16a34a' : '#94a3b8', fontWeight: i.compras > 0 ? 700 : 400 }}>{i.compras ? fmtNum(i.compras) : '—'}</td>
                       <td style={{ color: i.remessasNaoInt > 0 ? '#ea580c' : '#94a3b8', fontWeight: i.remessasNaoInt > 0 ? 700 : 400 }}>{i.remessasNaoInt ? fmtNum(i.remessasNaoInt) : '—'}</td>
                       <td className={`atual ${emFalta(i) ? 'neg' : ''}`}>{fmtNum(est)}</td>
                       <td style={{ textAlign: 'center' }}><span className={`kest-st ${emFalta(i) ? 'nok' : 'ok'}`}>{i.status || '—'}</span></td>
@@ -502,7 +501,7 @@ export default function EstoquePage() {
           </div>
         )}
 
-        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Pendente de Registro + Est. Mile USA + Est. TriStar Panamá − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NEG</b> = estoque negativo, vem do banco. Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, compras, acertos, remessas).</div>
+        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Pendente de Registro + Est. Mile USA + Est. TriStar Panamá + Est. Memphis Colombia − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NEG</b> = estoque negativo, vem do banco. Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, acertos, remessas).</div>
       </main>
 
       {aberto && (
