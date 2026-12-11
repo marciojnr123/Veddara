@@ -32,7 +32,7 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Baixa a tabela (respeitando os filtros aplicados) como CSV — abre direto no Excel.
 function baixarEstoque(linhas: EstoqueItem[]) {
-  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile USA', 'Est. TriStar Panamá', 'Est. Memphis Colombia', 'Pendente de Registro', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
+  const headers = ['Código', 'Produto', 'SKU', 'Liberados', 'Est. Mile USA', 'Est. TriStar Panamá', 'Est. Memphis Colombia', 'Pendente de Registro', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
   const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.eua ? 'SIM' : 'NÃO', i.atual, i.estTristar, i.estMemphis, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.remessasNaoInt, i.estoqueLogico, i.status])
   baixarCsv(`estoque-${hoje()}.csv`, headers, rows)
 }
@@ -463,7 +463,7 @@ export default function EstoquePage() {
                   <th className="l">Cód.</th>
                   <th className="l">Produto</th>
                   <th className="l">SKU</th>
-                  <th style={{ textAlign: 'center' }}>EUA</th>
+                  <th style={{ textAlign: 'center' }}>Liberados</th>
                   <th>Est. Mile USA</th>
                   <th>Est. TriStar Panamá</th>
                   <th>Est. Memphis Colombia</th>
