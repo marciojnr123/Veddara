@@ -338,6 +338,7 @@ const ADMIN_ONLY = new Set(['/dashboard', '/catalogo', '/usuarios'])
 // Cargos que veem só algumas abas (o bloqueio de rota fica no middleware.ts)
 const ABAS_POR_CARGO: Record<string, string[]> = {
   estoque: ['/estoque', '/controle'],
+  so_estoque: ['/estoque'],
   socio: ['/comercial', '/mercado', '/vendedores', '/estoque'],
 }
 

@@ -53,6 +53,7 @@ export function middleware(req: NextRequest) {
 // Os demais cargos seguem o menu normal.
 const ACESSO_RESTRITO: Record<string, { abas: string[] }> = {
   estoque: { abas: ['/estoque', '/controle'] },
+  so_estoque: { abas: ['/estoque'] },
   socio: { abas: ['/comercial', '/mercado', '/vendedores', '/estoque'] },
 }
 

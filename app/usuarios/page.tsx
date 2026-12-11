@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { AppSidebar } from '@/components/AppSidebar'
 
-const ROLES = ['admin', 'financeiro', 'consultor', 'operacao', 'user', 'estoque', 'socio'] as const
+const ROLES = ['admin', 'financeiro', 'consultor', 'operacao', 'user', 'estoque', 'so_estoque', 'socio'] as const
 type Role = (typeof ROLES)[number]
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -12,7 +12,8 @@ const ROLE_LABEL: Record<Role, string> = {
   consultor: 'Consultor',
   operacao: 'Operação',
   user: 'Usuário',
-  estoque: 'Estoque (Estoque + Rastreio)',
+  estoque: 'Estoque + Rastreio',
+  so_estoque: 'Só Estoque',
   socio: 'Sócio (Comercial, Mercado, Vendedores, Estoque)',
 }
 const ROLE_COLOR: Record<Role, string> = {
@@ -22,6 +23,7 @@ const ROLE_COLOR: Record<Role, string> = {
   operacao: '#b45309',
   user: '#475569',
   estoque: '#16a34a',
+  so_estoque: '#15803d',
   socio: '#be185d',
 }
 
