@@ -21,6 +21,7 @@ export interface EstoqueItem {
   remessasNaoInt: number
   compras: number
   inicial: number
+  eua: boolean               // pode vender nos EUA (lista abaixo)
   estoqueLogico: number
   status: string             // vem pronto do banco: OK ou NEG (estoque lógico negativo)
 }
@@ -60,6 +61,9 @@ function marcaDoNome(nome: string): string {
   const sigla = nome.trim().toUpperCase().split(/[\s:]+/)[0] ?? ''
   return SIGLAS_MARCA[sigla] ?? 'Outras'
 }
+// Produtos liberados para os EUA (Broad, isolado e tópicos), definidos pelo Marcio em 10/12/2026.
+// Os demais aparecem como NÃO. Para mudar a lista, edite estes códigos.
+const EUA_SIM = new Set(['95', '121', '154', '164', '167', '168', '170', '174'])
 const n = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0 }
 export async function GET() {
   const session = getSession()
@@ -84,6 +88,7 @@ export async function GET() {
       remessasNaoInt: n(r.remessas_nao_env),
       compras: n(r.compras),
       inicial: n(r.inicial),
+      eua: EUA_SIM.has(String(r.product_id)),
       estoqueLogico: n(r.estoque_logico),
       status: String(r.status ?? ''),
     }))

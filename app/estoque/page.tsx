@@ -32,8 +32,8 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Baixa a tabela (respeitando os filtros aplicados) como CSV — abre direto no Excel.
 function baixarEstoque(linhas: EstoqueItem[]) {
-  const headers = ['Código', 'Produto', 'SKU', 'Est. Inicial', 'Est. Mile', 'Est. TriStar', 'Panamá', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
-  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.inicial, i.atual, i.estTristar, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
+  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile', 'Est. TriStar', 'Panamá', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
+  const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.eua ? 'SIM' : 'NÃO', i.atual, i.estTristar, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
   baixarCsv(`estoque-${hoje()}.csv`, headers, rows)
 }
 
@@ -235,6 +235,9 @@ const CSS = `
 .kest-st { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
 .kest-st.ok { background: #ecfdf5; color: var(--ok); }
 .kest-st.nok { background: #fff7ed; color: var(--warn); }
+.kest-eua { display: inline-block; min-width: 40px; text-align: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.kest-eua.sim { background: #ecfdf5; color: var(--ok); }
+.kest-eua.nao { background: #fef2f2; color: var(--danger); }
 .kest-empty { padding: 40px; text-align: center; color: var(--ink-3); font-size: 13.5px; }
 .kest-sk { height: 300px; border-radius: 16px; background: linear-gradient(90deg,#f1f5f9,#f8fafc,#f1f5f9); background-size: 200% 100%; animation: kestpulse 1.3s ease-in-out infinite; }
 @keyframes kestpulse { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
@@ -296,6 +299,7 @@ export default function EstoquePage() {
   const [marca, setMarca] = useState('')
   const [local, setLocal] = useState<'' | 'mile' | 'tristar' | 'panama'>('')
   const [situacao, setSituacao] = useState<'' | 'com' | 'sem'>('')
+  const [eua, setEua] = useState<'' | 'sim' | 'nao'>('')
   // Pedidos parados por produto (pop-up ao clicar no código)
   const [pendencias, setPendencias] = useState<Record<string, PendenciaItem[]>>({})
   const [pendErro, setPendErro] = useState<string | null>(null)
@@ -349,6 +353,8 @@ export default function EstoquePage() {
       .filter(i => {
         if (marca && i.marca !== marca) return false
         // Local sozinho = produtos que têm estoque físico lá; com "Esgotado" = os que estão zerados lá
+        if (eua === 'sim' && !i.eua) return false
+        if (eua === 'nao' && i.eua) return false
         if (local && situacao !== 'sem' && qtdNoLocal(i) <= 0) return false
         if (situacao === 'com' && qtdNoLocal(i) <= 0) return false
         if (situacao === 'sem' && qtdNoLocal(i) > 0) return false
@@ -357,7 +363,7 @@ export default function EstoquePage() {
         return true
       })
       .sort((a, b) => (Number(a.productId) || 0) - (Number(b.productId) || 0))
-  }, [itens, busca, soBaixo, marca, local, situacao])
+  }, [itens, busca, soBaixo, marca, local, situacao, eua])
 
   const totalSkus = itens?.length ?? 0
   const totalUn = (itens ?? []).reduce((s, i) => s + Math.max(estoqueLogico(i), 0), 0)
@@ -416,6 +422,11 @@ export default function EstoquePage() {
             <option value="com">Em estoque (maior que zero)</option>
             <option value="sem">Esgotado (zero ou menos)</option>
           </select>
+          <select className="kest-select" value={eua} onChange={e => setEua(e.target.value as typeof eua)}>
+            <option value="">EUA: todos</option>
+            <option value="sim">EUA: SIM</option>
+            <option value="nao">EUA: NÃO</option>
+          </select>
           <input className="kest-search" placeholder="🔍 Buscar produto, SKU ou código…" value={busca} onChange={e => setBusca(e.target.value)} />
           <label className="kest-toggle">
             <input type="checkbox" checked={soBaixo} onChange={e => setSoBaixo(e.target.checked)} />
@@ -446,7 +457,7 @@ export default function EstoquePage() {
                   <th className="l">Cód.</th>
                   <th className="l">Produto</th>
                   <th className="l">SKU</th>
-                  <th>Est. inicial</th>
+                  <th style={{ textAlign: 'center' }}>EUA</th>
                   <th>Est. Mile</th>
                   <th>Est. TriStar</th>
                   <th>Panamá</th>
@@ -471,7 +482,7 @@ export default function EstoquePage() {
                       </td>
                       <td className="prod">{i.produto || '—'}</td>
                       <td className="sku">{i.sku || '—'}</td>
-                      <td>{i.inicial || '—'}</td>
+                      <td style={{ textAlign: 'center' }}><span className={`kest-eua ${i.eua ? 'sim' : 'nao'}`}>{i.eua ? 'SIM' : 'NÃO'}</span></td>
                       <td className="atual">{fmtNum(i.atual)}</td>
                       <td className="atual">{i.estTristar ? fmtNum(i.estTristar) : '—'}</td>
                       <td className="atual">{i.estPanama ? fmtNum(i.estPanama) : '—'}</td>
