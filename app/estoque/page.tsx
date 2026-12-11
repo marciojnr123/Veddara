@@ -32,7 +32,7 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Baixa a tabela (respeitando os filtros aplicados) como CSV — abre direto no Excel.
 function baixarEstoque(linhas: EstoqueItem[]) {
-  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile', 'Est. TriStar', 'Panamá', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
+  const headers = ['Código', 'Produto', 'SKU', 'EUA', 'Est. Mile USA', 'Est. TriStar Panamá', 'Pendente de Registro', 'Vendas s/ Integr.', 'Mile s/ Integr.', 'TriStar Rascunho', 'Compras', 'Remessa Parcial Não Enviada', 'Estoque', 'Status']
   const rows = linhas.map(i => [i.productId, i.produto, i.sku, i.eua ? 'SIM' : 'NÃO', i.atual, i.estTristar, i.estPanama, i.vendasSemInt, i.mileSemInt, i.tristarSemInt, i.compras, i.remessasNaoInt, i.estoqueLogico, i.status])
   baixarCsv(`estoque-${hoje()}.csv`, headers, rows)
 }
@@ -333,7 +333,7 @@ export default function EstoquePage() {
     (!!pendErro && i.vendasSemInt + i.mileSemInt + i.tristarSemInt > 0)
 
   // Estoque lógico vem pronto do banco:
-  // Panamá + Est. Mile + Est. TriStar − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
+  // Pendente de Registro + Est. Mile USA + Est. TriStar Panamá − vendas s/ integr. − Mile s/ integr. − TriStar rascunho − remessas não enviadas
   const estoqueLogico = (i: EstoqueItem) => i.estoqueLogico
   // Produto em falta: quem decide é o banco (status NEG), a tela não recalcula
   const emFalta = (i: EstoqueItem) => i.status === 'NEG'
@@ -400,7 +400,7 @@ export default function EstoquePage() {
         <div className="kest-kpis">
           <div className="kest-kpi"><div className="kest-kpi-lbl">Produtos (master)</div><div className="kest-kpi-val">{fmtNum(totalSkus)}</div></div>
           <div className="kest-kpi"><div className="kest-kpi-lbl">Estoque lógico (un.)</div><div className="kest-kpi-val">{fmtNum(totalUn)}</div></div>
-          <div className="kest-kpi"><div className="kest-kpi-lbl">Panamá (un.)</div><div className="kest-kpi-val">{fmtNum(panamaTotal)}</div></div>
+          <div className="kest-kpi"><div className="kest-kpi-lbl">Pendente de Registro (un.)</div><div className="kest-kpi-val">{fmtNum(panamaTotal)}</div></div>
           <div className="kest-kpi warn"><div className="kest-kpi-lbl">Estoque negativo</div><div className="kest-kpi-val">{negativos} <span style={{ fontSize: 12, fontWeight: 600 }}>SKUs</span></div></div>
           <div className="kest-kpi"><div className="kest-kpi-lbl">Vendas s/ integr. (un.)</div><div className="kest-kpi-val">{fmtNum(vendasTotal)}</div></div>
         </div>
@@ -413,9 +413,9 @@ export default function EstoquePage() {
           </select>
           <select className="kest-select" value={local} onChange={e => setLocal(e.target.value as typeof local)} title="Mostra os produtos com estoque físico nesse local">
             <option value="">Todos os estoques</option>
-            <option value="mile">Mile</option>
-            <option value="tristar">TriStar</option>
-            <option value="panama">Panamá</option>
+            <option value="mile">Mile USA</option>
+            <option value="tristar">TriStar Panamá</option>
+            <option value="panama">Pendente de Registro</option>
           </select>
           <select className="kest-select" value={situacao} onChange={e => setSituacao(e.target.value as typeof situacao)} title={local ? 'Pelo físico do local escolhido' : 'Pelo estoque lógico'}>
             <option value="">Em estoque e esgotados</option>
@@ -458,9 +458,9 @@ export default function EstoquePage() {
                   <th className="l">Produto</th>
                   <th className="l">SKU</th>
                   <th style={{ textAlign: 'center' }}>EUA</th>
-                  <th>Est. Mile</th>
-                  <th>Est. TriStar</th>
-                  <th>Panamá</th>
+                  <th>Est. Mile USA</th>
+                  <th>Est. TriStar Panamá</th>
+                  <th>Pendente de Registro</th>
                   <th>Vendas s/ integr.</th>
                   <th>Mile s/ integr.</th>
                   <th>TriStar rascunho</th>
@@ -502,7 +502,7 @@ export default function EstoquePage() {
           </div>
         )}
 
-        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Panamá + Est. Mile + Est. TriStar − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NEG</b> = estoque negativo, vem do banco. Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, compras, acertos, remessas).</div>
+        <div className="kest-legend" style={{ fontSize: 11.5, color: '#94a3b8' }}><b>Estoque</b> = Pendente de Registro + Est. Mile USA + Est. TriStar Panamá − Vendas s/ integr. − Mile s/ integr. − TriStar rascunho − Remessas não enviadas · <b className="ok" style={{ color: '#16a34a' }}>OK</b>/<b style={{ color: '#ea580c' }}>NEG</b> = estoque negativo, vem do banco. Fontes ao vivo: Mile, vendas (Sybase), planilhas (master, compras, acertos, remessas).</div>
       </main>
 
       {aberto && (
