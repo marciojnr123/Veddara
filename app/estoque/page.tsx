@@ -421,10 +421,10 @@ export default function EstoquePage() {
             <option value="com">Em estoque (maior que zero)</option>
             <option value="sem">Esgotado (zero ou menos)</option>
           </select>
-          <select className="kest-select" value={eua} onChange={e => setEua(e.target.value as typeof eua)}>
-            <option value="">EUA: todos</option>
-            <option value="sim">EUA: SIM</option>
-            <option value="nao">EUA: NÃO</option>
+          <select className="kest-select" value={eua} title="Liberado para os EUA" aria-label="Liberado para os EUA" onChange={e => setEua(e.target.value as typeof eua)}>
+            <option value="">✅ Todos</option>
+            <option value="sim">✅ SIM</option>
+            <option value="nao">✅ NÃO</option>
           </select>
           <input className="kest-search" placeholder="🔍 Buscar produto, SKU ou código…" value={busca} onChange={e => setBusca(e.target.value)} />
           <label className="kest-toggle">

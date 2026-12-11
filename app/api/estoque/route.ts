@@ -62,9 +62,9 @@ function marcaDoNome(nome: string): string {
   const sigla = nome.trim().toUpperCase().split(/[\s:]+/)[0] ?? ''
   return SIGLAS_MARCA[sigla] ?? 'Outras'
 }
-// Produtos liberados para os EUA (Broad, isolado e tópicos), definidos pelo Marcio em 10/12/2026.
+// Produtos liberados para os EUA (Broad, isolado e tópicos), definidos pelo Marcio em 10/12/2026 (+162 em 11/12).
 // Os demais aparecem como NÃO. Para mudar a lista, edite estes códigos.
-const EUA_SIM = new Set(['95', '121', '154', '164', '167', '168', '170', '174'])
+const EUA_SIM = new Set(['95', '121', '154', '162', '164', '167', '168', '170', '174'])
 const n = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0 }
 export async function GET() {
   const session = getSession()
