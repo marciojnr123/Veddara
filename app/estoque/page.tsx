@@ -210,6 +210,10 @@ const CSS = `
 .kest-search:focus { border-color: var(--blue); }
 .kest-select { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; font-weight: 600; font-family: inherit; color: #1e293b; outline: none; cursor: pointer; }
 .kest-select:focus { border-color: var(--blue); }
+/* Filtro EUA: ✅ fixo antes da caixa de seleção, dentro da mesma borda */
+.kest-selicon { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding-left: 11px; }
+.kest-selicon:focus-within { border-color: var(--blue); }
+.kest-selicon .kest-select { border: 0; padding-left: 2px; }
 .kest-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; cursor: pointer; user-select: none; }
 .kest-toggle input { display: none; }
 .kest-toggle .tk { width: 34px; height: 19px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background .15s; }
@@ -421,11 +425,14 @@ export default function EstoquePage() {
             <option value="com">Em estoque (maior que zero)</option>
             <option value="sem">Esgotado (zero ou menos)</option>
           </select>
-          <select className="kest-select" value={eua} title="Liberado para os EUA" aria-label="Liberado para os EUA" onChange={e => setEua(e.target.value as typeof eua)}>
-            <option value="">✅ Todos</option>
-            <option value="sim">✅ SIM</option>
-            <option value="nao">✅ NÃO</option>
-          </select>
+          <label className="kest-selicon" title="Liberado para os EUA">
+            <span aria-hidden="true">✅</span>
+            <select className="kest-select" value={eua} aria-label="Liberado para os EUA" onChange={e => setEua(e.target.value as typeof eua)}>
+              <option value="">Todos</option>
+              <option value="sim">SIM</option>
+              <option value="nao">NÃO</option>
+            </select>
+          </label>
           <input className="kest-search" placeholder="🔍 Buscar produto, SKU ou código…" value={busca} onChange={e => setBusca(e.target.value)} />
           <label className="kest-toggle">
             <input type="checkbox" checked={soBaixo} onChange={e => setSoBaixo(e.target.checked)} />
